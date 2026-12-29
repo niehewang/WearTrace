@@ -1,6 +1,5 @@
 """Draw utility and reporting perturbations from per-source and aggregate metrics."""
 import argparse
-import json
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -37,50 +36,49 @@ def utility(data,folder):
     export(fig,folder,'utility_attribution')
 
 def stress(data,folder):
-    frame=pd.read_csv(data/'firmware_stress_pp.csv')
-    cfg=json.loads((data/'stress_figure_config.json').read_text(encoding='utf8'))
-    methods=cfg['methods']
-    names=[cfg['labels'][m] if m!='optimal_diff' else 'WT' for m in methods]
-    fig,axes=plt.subplots(2,3,figsize=(7.1,2.92),gridspec_kw={'height_ratios':[1.52,1]},dpi=170)
-    fig.subplots_adjust(left=.075,right=.99,bottom=.095,top=.814,wspace=.235,hspace=.16)
-    x=np.arange(len(names))
-    for j,(key,title) in enumerate([('offset','10° rotation'),('jitter','Phase swap'),('counter','Counter filter')]):
-        q=frame.loc[frame.scenario==key].set_index('method').loc[methods]
-        a,b=axes[:,j]
-        for ax in [a,b]:
-            ax.set_xlim(-.56,4.56)
-            ax.axvspan(3.52,4.55,color='#eef2f8',lw=0,zorder=-2)
-            ax.axhline(0,lw=.7,color=ink,zorder=3)
-            grid(ax)
-            ax.spines['bottom'].set_visible(False)
-            ax.tick_params(axis='x',length=0,pad=2.6)
-            ax.tick_params(axis='y',pad=2.6)
-        a.set_title(title,pad=4,fontweight='bold')
-        a.bar(x-.185,q.auc,width=.362,color='#377aae',edgecolor='#1e528a',lw=.35,label='ΔAUROC × 100')
-        a.bar(x+.185,q.tpr,width=.362,color='#ec925c',edgecolor='#b95a21',lw=.35,label='ΔTPR (pp)')
-        b.bar(x,q.fpr,width=.59,color='#3c9f91',edgecolor='#147366',lw=.35,label='ΔFPR (pp)')
-        a.set_xticks([])
-        b.set_xticks(x,names)
-        b.get_xticklabels()[-1].set_fontweight('bold')
-        if j==0:
-            a.set_ylabel('Ranking / TPR',labelpad=1.7)
-            b.set_ylabel('FPR (pp)',labelpad=1.7)
-        if j!=1:a.set(ylim=(-24.4,1.45),yticks=[-20,-15,-10,-5,0])
-        else:a.set(ylim=(-6.73,.53),yticks=[-6,-4,-2,0])
-        if j==0:b.set(ylim=(-1.48,5.3),yticks=[-1,0,2,4])
-        elif j==1:b.set(ylim=(-.065,.033),yticks=[-.06,-.03,0,.03],yticklabels=['−.06','−.03','0','.03'])
-        else:b.set(ylim=(-.66,.625),yticks=[-.6,-.3,0,.3],yticklabels=['−.6','−.3','0','.3'])
-        for axis,metric in ((a,'tpr'),(b,'fpr')):
-            v=q.iloc[-1][metric]
-            yoff=-3 if v<0 else 3
-            lab=f'{v:+.2f}'.replace('-','−')
-            pos=4.18 if axis==a else 4
-            axis.annotate(lab,(pos,v),xytext=(-4 if axis==a else 0,yoff),textcoords='offset points',
-                          ha='center',va='bottom' if yoff>0 else 'top',
-                          color=('#9e471c' if axis==a else '#156d60'),fontsize=8.7,fontweight='bold')
-        for ax in (a,b):ax.spines['left'].set_linewidth(.5)
-    h=a.get_legend_handles_labels()[0]+b.get_legend_handles_labels()[0]
-    fig.legend(handles=h,ncol=3,loc='upper center',bbox_to_anchor=(.52,1.025),columnspacing=1.95,handlelength=1.48)
+    """Matched ROC curves. Linear ties and both sides of each jump are retained."""
+    frame=pd.read_csv(data/'matched_roc.csv',float_precision='round_trip')
+    delta=pd.read_csv(data/'firmware_stress_pp.csv',float_precision='round_trip').set_index(['method','scenario'])
+    specs=[('optimal_diff','WearTrace','#00756F','-','o'),('fbi','FBI','#2461AC',(0,(5,1.25)),'s'),
+           ('it','IT','#CA571E',(0,(3,1,1,1)),'^'),('akh','AKH','#8452A4',(0,(1.4,1.2)),'D'),
+           ('sac','SAC','#946600',(0,(4,1.1,1.2,1.2)),'v')]
+    panels=[('nominal','Nominal'),('offset','10° rotation'),('jitter','Phase swap'),('counter','Counter filter')]
+    fig,axes=plt.subplots(1,4,figsize=(7.1,2.48),dpi=165)
+    fig.subplots_adjust(left=.062,right=.986,wspace=.109,top=.771,bottom=.163)
+    ref=frame.loc[frame.scenario=='nominal'].groupby('method')[['auc','operating_tpr','operating_fpr']].first()
+    assert len(frame)==1000
+    for j,(ax,(key,title)) in enumerate(zip(axes,panels)):
+        ax.set_title(title,pad=4.1,fontweight='bold',fontsize=9.55)
+        ax.set(xlim=(-.014,1.012),ylim=(-.014,1.022),xticks=np.arange(0,1.01,.25),yticks=np.arange(0,1.01,.25))
+        ax.set_xticklabels(['0','.25','.50','.75','1'])
+        ax.set_yticklabels(['0','.25','.50','.75','1'])
+        if j:ax.tick_params(axis='y',labelleft=False)
+        else:ax.set_ylabel('True positive rate',labelpad=2.6)
+        ax.set_axisbelow(True)
+        ax.grid(color='#D8E0E7',lw=.4)
+        ax.plot([0,1],[0,1],color='#708392',lw=.75,ls=(0,(2.5,2.1)))
+        for rank,(m,name,color,style,marker) in enumerate(specs):
+            q=frame.loc[(frame.scenario==key)&(frame.method==m)]
+            x,y=q.fpr.to_numpy(),q.tpr.to_numpy()
+            np.testing.assert_allclose(x,np.repeat(np.arange(25)/24,2),atol=1e-12)
+            assert np.all(np.diff(y)>=0) and y[0]==0 and y[-1]==1
+            area=((y[1:]+y[:-1])*np.diff(x)/2).sum()
+            np.testing.assert_allclose(area,q.auc,atol=1e-12,rtol=0)
+            values=q[['auc','operating_tpr','operating_fpr']].iloc[0].to_numpy()
+            np.testing.assert_allclose(100*(values-ref.loc[m].to_numpy()),
+                                       delta.loc[(m,key),['auc','tpr','fpr']].to_numpy(),atol=1e-11,rtol=0)
+            if not rank:
+                ax.fill_between(x,x,y,color='#DBF0EB',alpha=.61,lw=0,zorder=.4)
+                ax.text(.944,.164,f'{area:.4f}',color=color,ha='right',fontsize=10.15,fontweight='bold')
+                ax.text(.944,.05,'WT AUROC',color=color,ha='right',fontsize=8.7)
+            ax.plot(x,y,color=color,ls=style,lw=1.58 if not rank else 1.13,zorder=8-rank,
+                    marker=marker,ms=3.4,mfc=color,mec='white',mew=.35,markevery=[5+rank*2,21+rank*2,37+rank*2])
+    handles=[Line2D([],[],lw=1.48 if m=='optimal_diff' else 1.16,color=c,ls=sty,
+                             marker=k,ms=3.6,label=n) for m,n,c,sty,k in specs]
+    handles.append(Line2D([],[],color='#708392',ls=(0,(2.5,2.1)),lw=.78,label='Chance'))
+    fig.legend(handles=handles,loc='upper center',bbox_to_anchor=(.52,.997),ncol=6,
+               handlelength=2.0,columnspacing=1.32,fontsize=9.05)
+    fig.text(.525,.012,'False positive rate',ha='center',va='bottom',fontsize=9.2)
     export(fig,folder,'firmware_stress')
 
 if __name__=='__main__':

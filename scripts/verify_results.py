@@ -7,6 +7,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "code"))
 from stats import METRICS, contrasts
+from roc_data import area, GRID, matched
 
 def read(stem):
     return pd.read_csv(ROOT / "results" / (stem + ".csv"), float_precision="round_trip")
@@ -59,7 +60,28 @@ def main():
     check(len(stress) == 20 and stress.index.is_unique, "firmware scenarios")
     np.testing.assert_allclose(stress.loc[(main_method,"offset")].values, [-4.3855,-17.8819,3.7218],
                                rtol=0, atol=5.001e-5)
-    print("Verified all summary checks.")
+    roc = read("matched_roc")
+    groups = roc.groupby(["method", "scenario"])
+    check(len(roc) == 1000 and set(groups.groups) == set(stress.index), "ROC coverage")
+    for (method, scenario), result in groups:
+        np.testing.assert_allclose(result.fpr.values, GRID, atol=1e-12, rtol=0)
+        check(result.tpr.is_monotonic_increasing and result.tpr.iloc[0] == 0
+              and result.tpr.iloc[-1] == 1, "ROC order and endpoints")
+        np.testing.assert_allclose(area(result.tpr.values), result.auc, rtol=0, atol=1e-12)
+        metrics = ["auc", "tpr", "fpr"]
+        target = (summary.loc[method, metrics].to_numpy(float)
+                  + stress.loc[(method, scenario), metrics].to_numpy(float) / 100)
+        for column, expected in zip(["auc", "operating_tpr", "operating_fpr"], target):
+            np.testing.assert_allclose(result[column], expected, rtol=0, atol=1e-12)
+    # All ties yield chance ranking. Strict calibration rejects every tie.
+    tied = matched(np.ones((3, 2)), np.ones((24, 2)), 1)
+    np.testing.assert_allclose(tied, np.r_[GRID, .5, 0, 0], atol=1e-13)
+    margins = read("slack")
+    for pos, total, active, ties in ((True, 1152, 829, 96), (False, 9216, 241, 114)):
+        z = margins.loc[(margins.kind != "independent") == pos]
+        check(z["count"].sum() == total and z.loc[z.gap > 0, "count"].sum() == active
+              and z.loc[z.gap == 0, "count"].sum() == ties, "calibrated triggers")
+    print("Verified 20 ROC areas, fixed operating rates and all summary checks.")
 
 if __name__ == "__main__":
     main()

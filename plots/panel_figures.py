@@ -64,23 +64,44 @@ def budget(data,out):
                handlelength=2.4,columnspacing=1.32,ncol=6,borderaxespad=0)
     export(fig,out,'budget')
 def slack(data,out):
-    q=pd.read_csv(data/'slack.csv')
-    fig,ax=plt.subplots(figsize=(3.46,1.91),dpi=160)
-    fig.subplots_adjust(left=.135,right=.986,top=.774,bottom=.218)
+    """Exact weighted survival functions of raw margins. Ties fail the test."""
+    q=pd.read_csv(data/'slack.csv',float_precision='round_trip')
+    ns=q.groupby('kind')['count'].sum().to_dict()
+    assert ns=={'independent':9216,'q4':384,'p30':384,'ft':384}
+    x=np.unique(np.r_[-125.,q.gap.to_numpy(),0.,100.])
+    assert x[0]==-125 and x[-1]==100
+    def survival(key):
+        g=q.loc[q.kind==key].groupby('gap')['count'].sum().reindex(x,fill_value=0)
+        return 100*(1-g.cumsum().to_numpy()/g.sum())
+    d=np.array([survival(k) for k in ['q4','p30','ft']])
+    derived=d.mean(axis=0)
+    negative=survival('independent')
+    i=int(np.where(x==0)[0][0])
+    np.testing.assert_allclose([derived[i],negative[i],derived[i-1]],
+                               100*np.array([829/1152,241/9216,925/1152]))
+    teal='#007A72';maroon='#B25328';band='#A7DED4'
+    fig,ax=plt.subplots(figsize=(3.47,2.05),dpi=180)
+    fig.subplots_adjust(left=.151,right=.979,top=.824,bottom=.204)
     grid(ax)
-    bins=np.arange(np.floor(q.gap.min()/2)*2-1,np.ceil(q.gap.max()/2)*2+2,2)
-    for key,name,color,sty in [('independent','Independent',gray,'-'),('q4','4-bit',blue,'--'),('p30','30% pruned',rust,':'),('ft','Fine-tuned',sea,'-')]:
-        x=q.loc[q.kind==key]
-        y,_=np.histogram(x.gap,bins=bins,weights=x['count']);assert y.sum()==x['count'].sum()
-        h=100*y/y.sum()
-        ax.stairs(h,bins,color=color,lw=1.35,linestyle=sty,label=name,baseline=None)
-        ax.stairs(h,bins,color=color,alpha=.24 if key=='independent' else .05,fill=True)
-    ax.axvline(0,color=ink,lw=.86,ls='-.')
-    ax.set(xlabel='Score minus threshold (report equivalents)',ylabel='Traces (%)',xlim=(bins[0],bins[-1]),ylim=(0,None))
-    ax.yaxis.set_major_locator(MaxNLocator(4,integer=True))
-    ax.xaxis.set_major_locator(MaxNLocator(6,integer=True))
-    fig.legend(*ax.get_legend_handles_labels(),ncol=2,columnspacing=1.8,loc='upper center',bbox_to_anchor=(.54,1.039),
-               handlelength=1.8,labelspacing=.08)
+    ax.set(xlim=(-125,100),ylim=(-1,102),xticks=[-120,-80,-40,0,40,80],yticks=[0,25,50,75,100])
+    ax.set_ylabel('Trigger rate (%)',labelpad=2)
+    ax.set_xlabel('Shift in threshold (report equivalents)',labelpad=1.6)
+    ax.fill_between(x,d.min(axis=0),d.max(axis=0),step='post',color=band,lw=.4,edgecolor='#6FBDAC')
+    ax.fill_between(x,0,negative,step='post',color='#FBE0CD',lw=0,alpha=.72)
+    ax.axvline(0,ls=(0,(2,2)),color=ink,lw=.8)
+    for y,c,m,loc,ls in [(derived,teal,'o',(52,83),'-'),(negative,maroon,'s',(-52,14.6),(0,(3,1.25)))]:
+        ax.step(x,y,where='post',lw=1.42,color=c,ls=ls)
+        ax.scatter(0,y[i],s=24,edgecolor="white",linewidth=.45,marker=m,color=c,zorder=5)
+        ax.annotate(f'{y[i]:.2f}%',(0,y[i]),xytext=loc,va='center',ha='center',fontsize=9,
+                    fontweight='bold',color=c,arrowprops=dict(arrowstyle='-',lw=.72,color=c,shrinkB=3))
+    ax.scatter(0,derived[i-1],s=21,color='white',edgecolor=teal,linewidth=.96,zorder=6)
+    ax.annotate('96 ties',(0,.5*(derived[i-1]+derived[i])),xytext=(-36,71),ha='center',va='center',
+                fontsize=8.7,color=ink,arrowprops=dict(arrowstyle='-',lw=.67,color=ink,shrinkB=2))
+    h=[Line2D([],[],color=teal,ls='-',lw=1.45,marker='o',ms=3.3,label='Derived'),
+       Line2D([],[],color=maroon,ls=(0,(3,1.25)),lw=1.4,marker='s',ms=3.2,label='Independent'),
+       Patch(facecolor=band,edgecolor='#6FBDAC',lw=.4,label='Update range')]
+    fig.legend(handles=h,ncol=3,columnspacing=.76,loc='upper center',bbox_to_anchor=(.52,1.028),
+               handletextpad=.35,handlelength=1.33,fontsize=8.75)
     export(fig,out,'slack')
 def trace(data,out):
     source=json.loads((data/'traces.json').read_text())
