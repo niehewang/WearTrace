@@ -18,7 +18,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -B scripts/release_audit.py --history
-      - run: python -m compileall -q code tests scripts run.py
-      - run: python -m pip install -r requirements.txt
+      - run: python -m compileall -q code tests scripts plots run.py
+      - run: python -m pip install -r requirements.txt -r requirements-plots.txt
       - run: python -B run.py test
       - run: python -B scripts/verify_results.py
+      - run: python -B plots/panel_figures.py results ../figures
+      - run: python -B plots/stress_figures.py --from-values results ../figures
