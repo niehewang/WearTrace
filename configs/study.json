@@ -1,0 +1,36 @@
+{
+  "rows": 2125824,
+  "source": {
+    "256": {
+      "uci": 256,
+      "sha256": "f42ad7744ecf14151c9fa3a86dfb5b24de9d7cb7ffe956ef5de242983459c77e",
+      "url": "https://archive.ics.uci.edu/static/public/256/daily+and+sports+activities.zip",
+      "bytes": 170800010
+    },
+    "319": {
+      "uci": 319,
+      "sha256": "16ad0ce709f3f00df18f348610d15bce0884b79e2143f57f446493673f02b8e0",
+      "url": "https://archive.ics.uci.edu/static/public/319/mhealth+dataset.zip",
+      "bytes": 75567983
+    },
+    "341": {
+      "uci": 341,
+      "sha256": "4ac4ae064227c07045a99551876b54d204837e995e298b6488559e209b3deb09",
+      "url": "https://archive.ics.uci.edu/static/public/341/smartphone+based+recognition+of+human+activities+and+postural+transitions.zip",
+      "bytes": 79596192
+    },
+    "507": {
+      "uci": 507,
+      "sha256": "6e0147f181d8f5275918db65eeb9dc842a0185d37cb6b2f30cbf74ee6e205469",
+      "url": "https://archive.ics.uci.edu/static/public/507/wisdm+smartphone+and+smartwatch+activity+and+biometrics+dataset.zip",
+      "bytes": 310292805
+    }
+  },
+  "config_sha256": "da9bda6c1777201b6afe8379936ab98b0c97c68c82b59569ea7dd83c37cf960b",
+  "arrays_sha256": {
+    "256": "55b13d8d885fcfed8ae9c49d306e30b1bbef9b91da63d285d60f62004bd448bb",
+    "319": "82ea95d87aad4e90366d0c1732c1a3ad1fc4313cbeee8eb5f875c12d08e6f0fe",
+    "341": "994af5187639b8af8b193831bff62bfdcf1a1fee9c0c18ee74494b412498b6a3",
+    "507": "62128038415bde2a4eccb9fb0218e3daea93e1c398a4b413fdd551299cb21a09"
+  }
+}

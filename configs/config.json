@@ -1,0 +1,39 @@
+{
+  "datasets": [
+    "319",
+    "341",
+    "256",
+    "507"
+  ],
+  "seed": 36104,
+  "salt": 5819,
+  "epochs": 18,
+  "watch_epochs": 28,
+  "arch": [
+    "cnn",
+    "res",
+    "sep"
+  ],
+  "roles": {
+    "owner": 8,
+    "peer": 8,
+    "cal": 19,
+    "neg": 24
+  },
+  "children": [
+    "p20",
+    "p35",
+    "q5",
+    "short",
+    "q4",
+    "p30",
+    "ft",
+    "n10",
+    "p50",
+    "q8",
+    "distill"
+  ],
+  "repeat": true,
+  "mount": true,
+  "resample": true
+}

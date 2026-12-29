@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+title: "WearTrace: Model reuse detection from filtered activity labels"
+message: "If you use WearTrace, please cite the software and identify the commit you used."
+type: software
+authors:
+  - family-names: Nie
+    given-names: Hewang
+  - family-names: Yuan
+    given-names: Xuemei
+repository-code: "https://github.com/niehewang/WearTrace"
+keywords:
+  - model fingerprinting
+  - wearable devices
+  - activity recognition

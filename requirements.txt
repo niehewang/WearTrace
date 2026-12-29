@@ -1,0 +1,4 @@
+numpy==2.2.4
+pandas==2.2.3
+scipy==1.14.1
+threadpoolctl==3.5.0

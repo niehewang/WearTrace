@@ -1,0 +1,2 @@
+matplotlib==3.10.7
+SciencePlots==2.1.1

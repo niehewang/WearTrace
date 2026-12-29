@@ -1,0 +1,43 @@
+{
+  "format": "matched-auroc-v1",
+  "methods": [
+    "akh",
+    "fbi",
+    "sac",
+    "it",
+    "optimal_diff"
+  ],
+  "labels": {
+    "319": "MHEALTH",
+    "341": "HAPT",
+    "256": "DSADS",
+    "507": "WISDM",
+    "orig": "Source",
+    "q4": "4-bit weights",
+    "q8": "8-bit weights",
+    "ft": "Fine-tuning",
+    "n10": "Weight noise",
+    "p30": "30% pruning",
+    "p50": "50% pruning",
+    "distill": "Distillation",
+    "akh": "AKH",
+    "fbi": "FBI",
+    "sac": "SAC",
+    "it": "IT",
+    "optimal_diff": "WearTrace",
+    "mean": "Mean",
+    "random": "Random",
+    "offset": "10° sensor rotation",
+    "jitter": "Row-based phase swap",
+    "counter": "Counter filter"
+  },
+  "k": 4,
+  "point_method": "optimal_diff",
+  "stress_children": [
+    "q4",
+    "p30",
+    "ft"
+  ],
+  "stress_units": "stress minus nominal, percentage points",
+  "jitter": "phase swap on zero-based odd library rows before selection"
+}
